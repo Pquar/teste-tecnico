@@ -1,0 +1,79 @@
+# Pipeline simples para Revenue Cycle Management System
+
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  DOCKER_DRIVER: overlay2
+  COMPOSE_HTTP_TIMEOUT: 120
+
+services:
+  - docker:dind
+
+before_script:
+  - docker info
+
+# =====================================
+# BUILD - Construir as imagens
+# =====================================
+
+build:
+  stage: build
+  image: docker:latest
+  script:
+    - echo "Construindo a aplicação..."
+    - docker-compose build
+    - echo "Build concluído!"
+  only:
+    - main
+    - develop
+
+test:
+  stage: test
+  image: docker:latest
+  script:
+    - echo "Iniciando testes..."
+    - echo "Subindo PostgreSQL com healthcheck..."
+    - docker-compose up -d postgres
+    - echo "Aguardando PostgreSQL ficar saudável..."
+    - docker-compose exec -T postgres sh -c 'until pg_isready -U postgres -d revenue_cycle_db; do echo "Waiting for postgres..."; sleep 2; done'
+    - echo "Subindo backend (depende do postgres)..."
+    - docker-compose up -d backend
+    - echo "Aguardando backend processar migrações e ficar pronto..."
+    - timeout 60 sh -c 'until docker-compose exec -T backend curl -f http://localhost:8000/docs > /dev/null 2>&1; do echo "Waiting for backend..."; sleep 3; done'
+    - echo "Verificando logs do backend..."
+    - docker-compose logs backend --tail 10
+    - echo "Limpando ambiente de teste..."
+    - docker-compose down
+    - echo "Testes concluídos!"
+  only:
+    - main
+    - develop
+
+deploy:
+  stage: deploy
+  image: docker:latest
+  script:
+    - echo "Fazendo deploy da aplicação..."
+    - echo "Parando containers existentes..."
+    - docker-compose down
+    - echo "Subindo aplicação completa..."
+    - docker-compose up -d
+    - echo "Aguardando todos os serviços ficarem prontos..."
+    - echo "Verificando PostgreSQL..."
+    - timeout 60 sh -c 'until docker-compose exec -T postgres pg_isready -U postgres -d revenue_cycle_db; do echo "Waiting for postgres..."; sleep 2; done'
+    - echo "Verificando backend..."
+    - timeout 90 sh -c 'until docker-compose exec -T backend curl -f http://localhost:8000/docs > /dev/null 2>&1; do echo "Waiting for backend..."; sleep 3; done'
+    - echo "Verificando frontend..."
+    - timeout 90 sh -c 'until curl -f http://localhost:3000 > /dev/null 2>&1; do echo "Waiting for frontend..."; sleep 3; done'
+    - echo "Status dos containers:"
+    - docker-compose ps
+    - echo "Deploy concluído! Aplicação disponível em:"
+    - echo "Frontend em http://localhost:3000"
+    - echo "Backend em http://localhost:8000"  
+    - echo "PgAdmin em http://localhost:5050"
+  when: manual
+  only:
+    - main

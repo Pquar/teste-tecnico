@@ -1,3 +1,18 @@
+# Resolucao:
+Fiz a listagem das etapas do ciclo de receita hospitalar e suas respectivas funcionalidades.
+
+cadastro de novos itens, respeitando a estrutura do ciclo de receita hospitalar e opcao de editar, tela para editar itens existentes, exclusao, um home para acesso rapido as funcionalidades e login com jwt.
+
+O projeto ja tem a injecao dos enviroments direto do docker-compose e os arquivos de dockerfile ja estao configurados no no front e backend.
+
+Front nextjs, e next-auth e zod
+Python com FastAPI e SQLAlchemy. (tenho mais experiencia com com NestJS, mas fiz com python por conta dos requisitos)
+
+![lista](/prints/lista.png)
+![edit](/prints/edit.png)
+![home](/prints/home.png)
+![login](/prints/login.png)
+
 # Desafio Técnico: Gestão do Ciclo de Receita Hospitalar
 
 ## 📖 Visão Geral
@@ -76,7 +91,7 @@ Este projeto foi construído utilizando um stack moderno, escalável e robusto.
 
 -----
 
-## 🗄️ Modelo da Entidade `RevenueCycle`
+## 🗄�️ Modelo da Entidade `RevenueCycle`
 
 | Campo         | Tipo de Dado                                          | Descrição                                 |
 | :------------ | :---------------------------------------------------- | :---------------------------------------- |
